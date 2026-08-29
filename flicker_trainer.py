@@ -10,18 +10,24 @@ Get it right -> the flashes speed up. Miss enough times in a row -> it
 slows back down. Rate, episode length, red-digit count, and allowed misses
 are all adjustable from the settings panel.
 
-Run:
+Run locally:
     python3 flicker_trainer.py
 
 Then open the printed URL (it should also open automatically).
 No third-party dependencies -- just the Python standard library.
+
+Deployment (e.g. Railway): the server binds to 0.0.0.0 and reads the
+port from the $PORT environment variable if it's set, falling back to
+8765 for local runs.
 """
 
+import os
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HOST = "127.0.0.1"
-PORT = 8765
+BIND_HOST = "0.0.0.0"
+PORT = int(os.environ.get("PORT", 8765))
+IS_LOCAL_RUN = "PORT" not in os.environ
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -148,7 +154,7 @@ PAGE = """<!doctype html>
     <button id="panel-start-btn" type="button">Apply &amp; start</button>
   </aside>
 
-  <footer>Running locally at http://%HOST%:%PORT%</footer>
+  <footer>flicker_trainer</footer>
 </div>
 
 <script>
@@ -365,7 +371,7 @@ PAGE = """<!doctype html>
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
-            body = PAGE.replace("%HOST%", HOST).replace("%PORT%", str(PORT)).encode("utf-8")
+            body = PAGE.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -380,14 +386,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/"
-    print(f"flicker_trainer running at {url}")
-    print("Press Ctrl+C to stop.")
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
+    server = ThreadingHTTPServer((BIND_HOST, PORT), Handler)
+    print(f"flicker_trainer listening on {BIND_HOST}:{PORT}")
+    if IS_LOCAL_RUN:
+        url = f"http://127.0.0.1:{PORT}/"
+        print(f"Open {url}")
+        print("Press Ctrl+C to stop.")
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:
