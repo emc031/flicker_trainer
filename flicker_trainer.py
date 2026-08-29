@@ -69,6 +69,14 @@ PAGE = """<!doctype html>
   }
   #settings-panel input:focus { outline: 2px solid #2563eb; }
   #settings-panel button { margin-top: 0.25rem; }
+  #settings-panel .checkbox-row {
+    flex-direction: row; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; color: #c9c9ce;
+  }
+  #settings-panel input[type="checkbox"] {
+    width: 1rem; height: 1rem; padding: 0; background: none;
+    border: none; accent-color: #2563eb;
+  }
   h1 { font-size: 1.1rem; letter-spacing: 0.08em; text-transform: uppercase;
        color: #8a8a92; font-weight: 600; margin: 0 0 0.25rem 0; }
   #stats { color: #8a8a92; font-size: 0.9rem; margin-bottom: 2rem; }
@@ -151,6 +159,14 @@ PAGE = """<!doctype html>
     <label>Allowed misses
       <input type="number" id="set-misses" min="1" max="10" step="1" value="5">
     </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="set-auto-progress" checked>
+      Automatic progression
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="set-fallback" checked>
+      Fallback on failure
+    </label>
     <button id="panel-start-btn" type="button">Apply &amp; start</button>
   </aside>
 
@@ -176,6 +192,8 @@ PAGE = """<!doctype html>
   const setEpisode = document.getElementById('set-episode');
   const setRed = document.getElementById('set-red');
   const setMisses = document.getElementById('set-misses');
+  const setAutoProgress = document.getElementById('set-auto-progress');
+  const setFallback = document.getElementById('set-fallback');
   const panelStartBtn = document.getElementById('panel-start-btn');
 
   const MIN_HZ = 0.2;
@@ -323,17 +341,25 @@ PAGE = """<!doctype html>
 
     if (correct) {
       fails = 0;
-      rateHz = Math.min(MAX_HZ, rateHz / RATE_FACTOR);
-      best = Math.max(best, rateHz);
-      statusEl.textContent = 'Correct! Speeding up -> ' + rateHz.toFixed(1) + ' Hz';
+      if (setAutoProgress.checked) {
+        rateHz = Math.min(MAX_HZ, rateHz / RATE_FACTOR);
+        best = Math.max(best, rateHz);
+        statusEl.textContent = 'Correct! Speeding up -> ' + rateHz.toFixed(1) + ' Hz';
+      } else {
+        statusEl.textContent = 'Correct! (automatic progression is off, rate unchanged)';
+      }
       statusEl.className = 'ok';
     } else {
       fails += 1;
       const correctStr = currentAnswer.join(', ');
-      if (fails >= allowedMisses && rateHz > MIN_HZ) {
-        rateHz = Math.max(MIN_HZ, rateHz * RATE_FACTOR);
+      if (fails >= allowedMisses) {
+        if (setFallback.checked && rateHz > MIN_HZ) {
+          rateHz = Math.max(MIN_HZ, rateHz * RATE_FACTOR);
+          statusEl.textContent = 'Missed ' + allowedMisses + ' in a row (answer was ' + correctStr + '). Slowing down -> ' + rateHz.toFixed(1) + ' Hz';
+        } else {
+          statusEl.textContent = 'Missed ' + allowedMisses + ' in a row (answer was ' + correctStr + '). Fallback is off, rate unchanged.';
+        }
         fails = 0;
-        statusEl.textContent = 'Missed ' + allowedMisses + ' in a row (answer was ' + correctStr + '). Slowing down -> ' + rateHz.toFixed(1) + ' Hz';
       } else {
         statusEl.textContent = 'Not quite (answer was ' + correctStr + '). Miss ' + fails + '/' + allowedMisses + '.';
       }
