@@ -33,27 +33,36 @@ PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>flicker_trainer</title>
 <style>
   :root { color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; height: 100%;
+    margin: 0; padding: 0; min-height: 100%;
     background: #0b0b0d; color: #e8e8ea;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
   }
   #app {
-    height: 100vh; display: flex; flex-direction: row;
+    min-height: 100vh; display: flex; flex-direction: row; flex-wrap: wrap;
     align-items: center; justify-content: center; gap: 3rem;
-    user-select: none;
+    padding: 2rem 1rem; user-select: none;
   }
   .main {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center;
+    width: 100%; max-width: 420px;
   }
   #settings-panel {
     display: flex; flex-direction: column; gap: 1rem;
     width: 220px; padding: 1.5rem; text-align: left;
     background: #141417; border: 1px solid #232327; border-radius: 16px;
+  }
+  @media (max-width: 700px) {
+    #app { flex-direction: column; gap: 2rem; padding: 1.5rem 1rem 3rem; }
+    #settings-panel { width: 100%; max-width: 420px; }
+    footer { position: static; margin-top: 0.5rem; }
   }
   #settings-panel h2 {
     margin: 0 0 0.25rem 0; font-size: 0.95rem; color: #e8e8ea;
@@ -82,21 +91,22 @@ PAGE = """<!doctype html>
   #stats { color: #8a8a92; font-size: 0.9rem; margin-bottom: 2rem; }
   #stats b { color: #e8e8ea; }
   #stage {
-    width: 320px; height: 320px; display: flex; align-items: center;
-    justify-content: center; border-radius: 16px;
+    width: min(320px, 80vw); height: min(320px, 80vw); display: flex;
+    align-items: center; justify-content: center; border-radius: 16px;
     background: #141417; border: 1px solid #232327;
-    font-size: 9rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    font-size: clamp(4rem, 22vw, 9rem); font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
   .digit-red { color: #ff3b3b; }
   .digit-white { color: #e8e8ea; }
   .fixation { color: #45454d; font-size: 3rem; }
   .countdown-ring {
-    width: 200px; height: 200px; border-radius: 50%;
+    width: min(200px, 50vw); height: min(200px, 50vw); border-radius: 50%;
     border: 4px dashed #f5a623; display: flex;
     align-items: center; justify-content: center;
   }
   .countdown-num {
-    color: #f5a623; font-size: 5.5rem; font-weight: 800;
+    color: #f5a623; font-size: clamp(3rem, 14vw, 5.5rem); font-weight: 800;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
   #status { margin-top: 1.5rem; min-height: 1.4rem; font-size: 1rem; }
@@ -111,7 +121,7 @@ PAGE = """<!doctype html>
   button:disabled { background: #333; cursor: default; }
   #answer-form { display: none; margin-top: 1.5rem; flex-direction: column; align-items: center; gap: 0.8rem; }
   #answer-form.visible { display: flex; }
-  #inputs { display: flex; gap: 0.6rem; }
+  #inputs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
   #inputs input {
     width: 3rem; height: 3.4rem; font-size: 1.8rem; text-align: center;
     border-radius: 8px; border: 1px solid #333; background: #141417; color: #e8e8ea;
