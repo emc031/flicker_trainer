@@ -198,7 +198,11 @@ PAGE = """<!doctype html>
 
   const MIN_HZ = 0.2;
   const MAX_HZ = 30;
-  const RATE_FACTOR = 0.88; // multiplicative speed change per success/fail
+  const RATE_STEP_K = 3; // step size = K / rate, so both directions shrink as rate grows
+
+  function rateStep(rate) {
+    return RATE_STEP_K / Math.max(rate, 1);
+  }
 
   let rateHz = 3;
   let episodeSec = 10;
@@ -342,7 +346,7 @@ PAGE = """<!doctype html>
     if (correct) {
       fails = 0;
       if (setAutoProgress.checked) {
-        rateHz = Math.min(MAX_HZ, rateHz / RATE_FACTOR);
+        rateHz = Math.min(MAX_HZ, rateHz + rateStep(rateHz));
         best = Math.max(best, rateHz);
         statusEl.textContent = 'Correct! Speeding up -> ' + rateHz.toFixed(1) + ' Hz';
       } else {
@@ -354,7 +358,7 @@ PAGE = """<!doctype html>
       const correctStr = currentAnswer.join(', ');
       if (fails >= allowedMisses) {
         if (setFallback.checked && rateHz > MIN_HZ) {
-          rateHz = Math.max(MIN_HZ, rateHz * RATE_FACTOR);
+          rateHz = Math.max(MIN_HZ, rateHz - rateStep(rateHz));
           statusEl.textContent = 'Missed ' + allowedMisses + ' in a row (answer was ' + correctStr + '). Slowing down -> ' + rateHz.toFixed(1) + ' Hz';
         } else {
           statusEl.textContent = 'Missed ' + allowedMisses + ' in a row (answer was ' + correctStr + '). Fallback is off, rate unchanged.';
